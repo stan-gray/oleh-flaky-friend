@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Генератор Відмазок 8000 - Белий Едішн</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background: linear-gradient(180deg, #1a1a2e 0%, #0f0f1e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            color: #fff;
+            overflow: hidden;
+            padding: 10px;
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html {
+            height: -webkit-fill-available;
+        }
+
+        #gameContainer {
+            text-align: center;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        h1 {
+            font-size: clamp(12px, 4vw, 24px);
+            color: #00ff88;
+            margin-bottom: 15px;
+            text-shadow: 3px 3px 0px #ff006e;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        #gameBoard {
+            position: relative;
+            background: #16213e;
+            border: 4px solid #00ff88;
+            border-radius: 10px;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 800px;
+            aspect-ratio: 4/3;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.3);
+        }
+
+        .invite-slot {
+            position: absolute;
+            width: 22%;
+            aspect-ratio: 1;
+            background: #0f3460;
+            border: 3px solid #533483;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .invite-slot.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            animation: popup 0.3s ease-out;
+        }
+
+        @keyframes popup {
+            0% { transform: scale(0) rotate(0deg); }
+            50% { transform: scale(1.1) rotate(5deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .invite-content {
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            padding: 10px;
+        }
+
+        .invite-slot.active .invite-content {
+            display: flex;
+        }
+
+        .invite-emoji {
+            font-size: clamp(24px, 5vw, 48px);
+            margin-bottom: 5px;
+        }
+
+        .beliy-image {
+            width: 80%;
+            height: 80%;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid #fff;
+        }
+
+        .invite-text {
+            font-size: clamp(6px, 1.5vw, 10px);
+            color: #fff;
+            text-align: center;
+        }
+
+        .excuse-popup {
+            position: absolute;
+            font-size: clamp(8px, 2vw, 14px);
+            color: #00ff88;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            text-shadow: 2px 2px 0px #000;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
+        }
+
+        #score {
+            margin-top: 20px;
+            font-size: clamp(10px, 2.5vw, 16px);
+            color: #ffd32d;
+            text-shadow: 2px 2px 0px #000;
+        }
+
+        #timer {
+            font-size: clamp(12px, 3vw, 20px);
+            color: #ff006e;
+            margin-bottom: 10px;
+        }
+
+        #muteButton {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 255, 136, 0.2);
+            border: 2px solid #00ff88;
+            border-radius: 50%;
+            width: clamp(40px, 8vw, 60px);
+            height: clamp(40px, 8vw, 60px);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(20px, 4vw, 30px);
+            z-index: 150;
+            transition: all 0.3s;
+        }
+
+        #muteButton:hover {
+            background: rgba(255, 0, 110, 0.3);
+            border-color: #ff006e;
+            transform: scale(1.1);
+        }
+
+        #muteButton.muted {
+            background: rgba(255, 0, 110, 0.2);
+            border-color: #ff006e;
+        }
+
+        #gameOver {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: clamp(20px, 5vw, 40px);
+            border: 4px solid #00ff88;
+            border-radius: 10px;
+            display: none;
+            z-index: 100;
+            max-width: 90%;
+        }
+
+        #gameOver::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url('beliy-party.png');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.2;
+            border-radius: 10px;
+            z-index: -1;
+        }
+
+        #gameOver h2 {
+            font-size: clamp(16px, 4vw, 24px);
+            margin-bottom: 20px;
+            color: #ff006e;
+        }
+
+        #gameOver p {
+            font-size: clamp(8px, 2vw, 12px);
+            margin: 10px 0;
+            line-height: 1.8;
+        }
+
+        button {
+            font-family: 'Press Start 2P', cursive;
+            background: #00ff88;
+            color: #000;
+            border: none;
+            padding: clamp(10px, 2vw, 15px) clamp(20px, 4vw, 30px);
+            font-size: clamp(10px, 2vw, 14px);
+            cursor: pointer;
+            margin-top: 20px;
+            border-radius: 5px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 0 #008f5d;
+        }
+
+        button:hover {
+            background: #ff006e;
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #b8005f;
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 0 #008f5d;
+        }
+
+        #instructions {
+            font-size: clamp(8px, 1.8vw, 11px);
+            margin-top: 15px;
+            line-height: 1.8;
+            color: #95e1d3;
+        }
+
+        #ignoreScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        #ignoreContent {
+            text-align: center;
+            padding: 20px;
+        }
+
+        #ignorePhoto {
+            width: clamp(200px, 60vw, 400px);
+            height: clamp(200px, 60vw, 400px);
+            object-fit: cover;
+            border-radius: 20px;
+            border: 4px solid #ff006e;
+            margin-bottom: 20px;
+            filter: grayscale(80%) brightness(0.6);
+            animation: photoSad 1s ease-in-out;
+        }
+
+        @keyframes photoSad {
+            0%, 100% { transform: scale(1); filter: grayscale(80%) brightness(0.6); }
+            50% { transform: scale(1.05); filter: grayscale(100%) brightness(0.5); }
+        }
+
+        #ignoreMessage {
+            font-size: clamp(14px, 4vw, 24px);
+            color: #ff006e;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 0px #000;
+        }
+
+        #ignoreSubtext {
+            font-size: clamp(10px, 2vw, 14px);
+            color: #95e1d3;
+            line-height: 1.8;
+        }
+
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+
+        #startScreen div {
+            text-align: center;
+            padding: 20px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 5px;
+            }
+
+            #gameBoard {
+                border-width: 3px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="muteButton" onclick="toggleMute()">🔊</div>
+    <div id="gameContainer">
+        <div id="timer">ЧАС: 60</div>
+        <h1>ГЕНЕРАТОР ВІДМАЗОК 8000</h1>
+        <div id="gameBoard">
+            <div class="invite-slot" data-slot="0" style="top: 10%; left: 5%;"></div>
+            <div class="invite-slot" data-slot="1" style="top: 10%; left: 39%;"></div>
+            <div class="invite-slot" data-slot="2" style="top: 10%; right: 5%;"></div>
+            <div class="invite-slot" data-slot="3" style="top: 40%; left: 22%;"></div>
+            <div class="invite-slot" data-slot="4" style="top: 40%; right: 22%;"></div>
+            <div class="invite-slot" data-slot="5" style="bottom: 10%; left: 5%;"></div>
+            <div class="invite-slot" data-slot="6" style="bottom: 10%; left: 39%;"></div>
+            <div class="invite-slot" data-slot="7" style="bottom: 10%; right: 5%;"></div>
+        </div>
+        <div id="score">ВІДМАЗОК: 0 | ПРОПУЩЕНО: 0 | СЕРІЯ: 0</div>
+        <div id="instructions">
+            ТИЦЯЙ/КЛІКАЙ швидко на запрошення щоб генерувати відмазки!<br>
+            Швидка реакція = Кращі відмазки! Не дай їм накопичитися!
+        </div>
+
+        <div id="gameOver">
+            <h2>КІНЕЦЬ ГРИ!</h2>
+            <p style="font-size: clamp(8px, 1.8vw, 11px); margin-bottom: 15px;">Подивись скільки веселощів Белий пропускає!</p>
+            <p id="finalStats"></p>
+            <p id="excuseRating"></p>
+            <button onclick="restartGame()">ЩЕ РАЗ</button>
+        </div>
+    </div>
+
+    <div id="ignoreScreen">
+        <div id="ignoreContent">
+            <img id="ignorePhoto" src="beliy-party.png" alt="Друзі сумують">
+            <div id="ignoreMessage">БЕЛИЙ ІГНОРИТЬ...</div>
+            <div id="ignoreSubtext">
+                Друзі сумують 💔<br>
+                Треба відповідати швидше!
+            </div>
+        </div>
+    </div>
+
+    <div id="startScreen">
+        <div>
+            <h1 style="margin-bottom: 30px;">ГЕНЕРАТОР ВІДМАЗОК 8000</h1>
+            <p style="font-size: clamp(10px, 2vw, 14px); margin-bottom: 30px; line-height: 2;">
+                Ультимативний ухильник Белого!<br><br>
+                Тицяй швидко на запрошення щоб придумувати відмазки<br>
+                поки вони не зникли!
+            </p>
+            <button onclick="startGame()">ПОЧАТИ ГРУ</button>
+        </div>
+    </div>
+
+    <script>
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Game state
+        let gameRunning = false;
+        let score = 0;
+        let missed = 0;
+        let streak = 0;
+        let consecutiveMisses = 0;
+        let timeLeft = 60;
+        let activeInvites = new Set();
+        let gameInterval;
+        let timerInterval;
+        let ignorePaused = false;
+        let isMuted = false;
+
+        // Invitations and excuses
+        const invitations = [
+            { emoji: '🎬', text: 'КІНО?', image: '1.png' },
+            { emoji: '🍕', text: 'ПІЦА?', image: '2.png' },
+            { emoji: '🎮', text: 'ІГРИ?', image: '3.png' },
+            { emoji: '⚽', text: 'ФУТБОЛ?', image: '4.png' },
+            { emoji: '🎸', text: 'КОНЦЕРТ?', image: '5.png' },
+            { emoji: '🎉', text: 'ТУСА?', image: '6.png' },
+            { emoji: '🍻', text: 'ПИВО?', image: '7.png' },
+            { emoji: '🎭', text: 'ТЕАТР?', image: '8.png' },
+            { emoji: '🏃', text: 'СПОРТ?', image: '9.png' },
+            { emoji: '☕', text: 'КАВА?', image: '10.png' },
+            { emoji: '🎪', text: 'ЦИРК?', image: '11.png' },
+            { emoji: '🏖️', text: 'ПЛЯЖ?', image: '12.png' },
+            { emoji: '🎤', text: 'КАРАОКЕ?', image: '13.png' },
+            { emoji: '🏠', text: 'НОВОСІЛЛЯ СТАСА?', image: 'beliy-sunglasses.png' },
+            { emoji: '🔥', text: 'AFTERBURN?', image: 'beliy-vape.png' },
+            { emoji: '⛺', text: 'КЕМПІНГ?', image: '1.png' },
+            { emoji: '🎳', text: 'БОУЛІНГ?', image: '2.png' },
+            { emoji: '🍰', text: 'ДЕСЕРТИ?', image: '3.png' },
+            { emoji: '🚴', text: 'ВЕЛІК?', image: '4.png' },
+            { emoji: '🎯', text: 'ДАРТС?', image: '5.png' },
+            { emoji: '🍔', text: 'БУРГЕРИ?', image: '6.png' },
+            { emoji: '🎨', text: 'МАЛЮВАТИ?', image: '7.png' },
+            { emoji: '🏊', text: 'БАСЕЙН?', image: '8.png' }
+        ];
+
+        const excuses = [
+            'ЗАЙНЯТИЙ!', 'ХВОРИЙ!', 'ВТОМИВСЯ!', 'РОБЛЮ!', 'РОДИНА!',
+            'ДОЩ!', 'БЕЗ БАБЛА!', 'ГОЛОВА БОЛИТЬ!', 'РАНО ВСТАВАТИ!', 'НАСТУПНОГО РАЗУ!',
+            'Є ПЛАНИ!', 'НЕ В НАСТРОЇ!', 'ВЧИТИСЬ ТРЕБА!', 'ТАЧКА ЗЛАМАЛАСЬ!',
+            'ПРОБКИ!', 'ПЕС ХВОРИЙ!', 'ЗАБУВ!', 'ДАЛЕКО!', 'ХОЛОДНО!', 'НЕМА ГРОШЕЙ!'
+        ];
+
+        const betterExcuses = [
+            '💯 ТЕРМІНОВА РОБОТА!', '💯 ДО ЛІКАРЯ!', '💯 РОДИННА АВАРІЯ!',
+            '💯 ЗА МІСТОМ!', '💯 ПЕРЕЇЗД!', '💯 ДУЖЕ ХВОРИЙ!', '💯 НОГУ ЗЛАМАВ!'
+        ];
+
+        // Get all slots
+        const slots = document.querySelectorAll('.invite-slot');
+
+        // Toggle mute
+        function toggleMute() {
+            isMuted = !isMuted;
+            const muteButton = document.getElementById('muteButton');
+            muteButton.textContent = isMuted ? '🔇' : '🔊';
+            muteButton.classList.toggle('muted', isMuted);
+        }
+
+        // 8-bit sound effects
+        function playSound(type) {
+            if (isMuted) return;
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            if (type === 'hit') {
+                oscillator.type = 'square';
+                oscillator.frequency.value = 800;
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } else if (type === 'miss') {
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.value = 200;
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } else if (type === 'streak') {
+                oscillator.type = 'sine';
+                oscillator.frequency.value = 1200;
+                gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.2);
+            } else if (type === 'gameover') {
+                for (let i = 0; i < 3; i++) {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioContext.destination);
+                    osc.frequency.value = 400 - (i * 100);
+                    gain.gain.setValueAtTime(0.3, audioContext.currentTime + i * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + i * 0.1 + 0.3);
+                    osc.start(audioContext.currentTime + i * 0.1);
+                    osc.stop(audioContext.currentTime + i * 0.1 + 0.3);
+                }
+            }
+        }
+
+        // Sad music for ignore moment
+        function playSadMusic() {
+            if (isMuted) return;
+
+            const sadMelody = [
+                330, 294, 262, 220,  // Descending sad pattern
+                262, 220, 196, 220,  // Minor key progression
+                262, 294, 262, 220   // Ending on low note
+            ];
+
+            let noteIndex = 0;
+            const playInterval = setInterval(() => {
+                if (noteIndex >= sadMelody.length) {
+                    clearInterval(playInterval);
+                    return;
+                }
+
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.type = 'sine';  // Softer sound for sadness
+                osc.frequency.value = sadMelody[noteIndex];
+                gain.gain.setValueAtTime(0.15, audioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                osc.start(audioContext.currentTime);
+                osc.stop(audioContext.currentTime + 0.5);
+
+                noteIndex++;
+            }, 400);
+        }
+
+        // Background music
+        function playBackgroundMusic() {
+            if (isMuted) return;
+
+            // More energetic 8-bit melody - faster and more upbeat
+            const melody = [
+                523, 659, 784, 659, 523, 659, 784, 1047,  // Fast ascending pattern
+                932, 784, 659, 784, 932, 1047, 932, 784,   // High energy pattern
+                523, 659, 784, 659, 523, 659, 784, 1047,  // Repeat for catchiness
+                1047, 932, 784, 659, 523, 659, 784, 523   // Descending finish
+            ];
+            let noteIndex = 0;
+
+            function playNote() {
+                if (!gameRunning) return;
+
+                if (!isMuted) {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+
+                    oscillator.type = 'square';
+                    oscillator.frequency.value = melody[noteIndex];
+
+                    gainNode.gain.setValueAtTime(0.08, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.15);
+                }
+
+                noteIndex = (noteIndex + 1) % melody.length;
+                setTimeout(playNote, 150); // Faster tempo - 150ms instead of 400ms
+            }
+
+            playNote();
+        }
+
+        // Show ignore screen
+        function showIgnoreScreen() {
+            ignorePaused = true;
+            document.getElementById('ignoreScreen').style.display = 'flex';
+            playSadMusic();
+
+            setTimeout(() => {
+                document.getElementById('ignoreScreen').style.display = 'none';
+                ignorePaused = false;
+                consecutiveMisses = 0;
+            }, 4000);
+        }
+
+        // Show invitation
+        function showInvitation() {
+            if (!gameRunning || ignorePaused) return;
+
+            const availableSlots = Array.from(slots).filter((_, i) => !activeInvites.has(i));
+            if (availableSlots.length === 0) return;
+
+            const slot = availableSlots[Math.floor(Math.random() * availableSlots.length)];
+            const slotIndex = parseInt(slot.dataset.slot);
+            const invite = invitations[Math.floor(Math.random() * invitations.length)];
+
+            slot.innerHTML = `
+                <div class="invite-content">
+                    <img src="${invite.image}" class="beliy-image" alt="Белий">
+                    <div class="invite-text" style="position: absolute; top: 5px; background: rgba(0,0,0,0.7); padding: 2px 5px; border-radius: 3px;">${invite.text}</div>
+                    <div class="invite-emoji" style="position: absolute; bottom: 5px; font-size: clamp(16px, 3vw, 24px);">${invite.emoji}</div>
+                </div>
+            `;
+            slot.classList.add('active');
+            activeInvites.add(slotIndex);
+
+            const hideTime = 2500 - (score * 8); // Gets faster but slower than before
+            setTimeout(() => {
+                if (slot.classList.contains('active')) {
+                    slot.classList.remove('active');
+                    activeInvites.delete(slotIndex);
+                    missed++;
+                    streak = 0;
+                    consecutiveMisses++;
+                    playSound('miss');
+                    updateScore();
+
+                    // Show ignore screen after 3 consecutive misses
+                    if (consecutiveMisses >= 3) {
+                        showIgnoreScreen();
+                    }
+                }
+            }, Math.max(hideTime, 1000));
+        }
+
+        // Handle click/tap
+        slots.forEach(slot => {
+            // Support both click and touch events for better mobile compatibility
+            const handleTap = function(e) {
+                e.preventDefault();
+                if (!gameRunning || !this.classList.contains('active')) return;
+
+                const slotIndex = parseInt(this.dataset.slot);
+                this.classList.remove('active');
+                activeInvites.delete(slotIndex);
+
+                score++;
+                streak++;
+                consecutiveMisses = 0; // Reset consecutive misses on successful hit
+
+                // Choose excuse based on streak
+                let excuse;
+                if (streak >= 5) {
+                    excuse = betterExcuses[Math.floor(Math.random() * betterExcuses.length)];
+                    playSound('streak');
+                } else {
+                    excuse = excuses[Math.floor(Math.random() * excuses.length)];
+                    playSound('hit');
+                }
+
+                // Show excuse popup
+                const popup = document.createElement('div');
+                popup.className = 'excuse-popup';
+                popup.textContent = excuse;
+                const x = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : 0) || (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : 0);
+                const y = e.clientY || (e.touches && e.touches[0] ? e.touches[0].clientY : 0) || (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : 0);
+                popup.style.left = x + 'px';
+                popup.style.top = y + 'px';
+                document.body.appendChild(popup);
+
+                setTimeout(() => popup.remove(), 1000);
+                updateScore();
+            };
+
+            slot.addEventListener('click', handleTap);
+            slot.addEventListener('touchstart', handleTap, { passive: false });
+        });
+
+        // Update score
+        function updateScore() {
+            document.getElementById('score').textContent =
+                `ВІДМАЗОК: ${score} | ПРОПУЩЕНО: ${missed} | СЕРІЯ: ${streak}`;
+        }
+
+        // Timer
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = `ЧАС: ${timeLeft}`;
+
+                if (timeLeft <= 10) {
+                    document.getElementById('timer').style.color = '#ff006e';
+                }
+
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        // Start game
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            gameRunning = true;
+            score = 0;
+            missed = 0;
+            streak = 0;
+            consecutiveMisses = 0;
+            ignorePaused = false;
+            timeLeft = 60;
+            activeInvites.clear();
+
+            updateScore();
+            playBackgroundMusic();
+            startTimer();
+
+            gameInterval = setInterval(() => {
+                showInvitation();
+            }, 800);
+        }
+
+        // End game
+        function endGame() {
+            gameRunning = false;
+            clearInterval(gameInterval);
+            clearInterval(timerInterval);
+
+            playSound('gameover');
+
+            // Calculate rating
+            const total = score + missed;
+            const accuracy = total > 0 ? Math.round((score / total) * 100) : 0;
+            let rating = '';
+
+            if (accuracy >= 90) rating = '🏆 МАЙСТЕР ВІДМАЗОК!';
+            else if (accuracy >= 75) rating = '⭐ ПРО УХИЛИСТ!';
+            else if (accuracy >= 60) rating = '👍 НЕПОГАНИЙ ДИНАМЩИК!';
+            else if (accuracy >= 40) rating = '😅 АМАТОР!';
+            else rating = '😬 ТРЕБА ПРАКТИКУВАТИСЬ!';
+
+            document.getElementById('finalStats').textContent =
+                `Відмазок: ${score} | Пропущено: ${missed} | Точність: ${accuracy}%`;
+            document.getElementById('excuseRating').textContent = rating;
+            document.getElementById('gameOver').style.display = 'block';
+
+            // Clear all active invites
+            slots.forEach(slot => slot.classList.remove('active'));
+            activeInvites.clear();
+        }
+
+        // Restart game
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('timer').style.color = '#ff006e';
+            startGame();
+        }
+    </script>
+</body>
+</html>
